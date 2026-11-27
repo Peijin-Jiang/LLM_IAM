@@ -641,7 +641,7 @@ def fig4():
     import textwrap
     ex = sheet("fig4_contrast_examples")
     TITLE_OVERRIDE = {   # the one assumption that changes from the retrieved neighbour (B) to the test case (A)
-        ("SSP2_noint_lc_15", "SSP2_noint_lc_50"): "Carbon tax raised from\n15 to 50 USD per tCO$_2$",
+        ("SSP2_noint_lc_15", "SSP2_noint_lc_50"): "Starting carbon tax of 15\nreplaced by 50 USD per tCO$_2$",
         ("EN_NPi2020_600f_COV", "EN_NPi2020_600f"): "COVID-19 recovery replaced\nby default recovery",
         ("EN_NPi2020_800f", "EN_NPi2020_800"): "Net-negative CO$_2$ emissions\nno longer allowed",
         ("R2p1_SSP1-NPi", "R2p1_SSP1-NDC"): "Current policies\nreplaced by NDCs",
@@ -671,7 +671,7 @@ def fig4():
         ax.set_title("\n".join(lines),
                      fontsize=6.6, pad=25, linespacing=1.1)
         PLAIN_PAIR = {
-            ("SSP2_noint_lc_15", "SSP2_noint_lc_50"): "Both scenarios: carbon tax from 2030",
+            ("SSP2_noint_lc_15", "SSP2_noint_lc_50"): "Both scenarios: from 2030, +5% per year",
             ("EN_NPi2020_600f_COV", "EN_NPi2020_600f"): "Both scenarios: 600 GtCO$_2$ budget",
             ("EN_NPi2020_800f", "EN_NPi2020_800"): "Both scenarios: 800 GtCO$_2$ budget",
             ("R2p1_SSP1-NPi", "R2p1_SSP1-NDC"): "Both scenarios: SSP1",

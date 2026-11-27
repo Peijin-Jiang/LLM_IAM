@@ -903,7 +903,7 @@ def _contrast_entries(gt_test):
 
 ASSUMPTION_LABEL = {
     "Carbon budget vs reference policy": "Carbon budget added vs current policy to 2100",
-    "Mitigation stringency, nearest level": "Climate target one level stricter or looser",
+    "Mitigation stringency, nearest level": "Mitigation stringency one level stricter or looser",
     "Net-negative CO2 allowed vs not": "Net-negative CO2 allowed vs net zero",
     "Current policies vs NDCs": "Current policies vs NDCs",
     "No policy vs current policies": "No climate policy vs current policy",
