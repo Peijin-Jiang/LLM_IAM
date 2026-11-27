@@ -9,7 +9,8 @@ helpers come from make_main_figs.py.
   figS3_coverage         scenarios per design dimension and per IAM family
   figS4_distributions    distributions of all 22 variables in 2050 and 2100
   figS5_year_values      error of the finetuned model by year; all decadal values
-Usage:  python3 make_si_figs.py [S1 S2 S3 S4 S5]
+  figS6_similarity       error of the finetuned model by similarity to the training set
+Usage:  python3 make_si_figs.py [S1 S2 S3 S4 S5 S6]
 """
 import sys
 from pathlib import Path
@@ -39,6 +40,7 @@ SI_BLOCKS = {
     "FigS3": ["figS3_scenario_coverage"],
     "FigS4": ["figS4_box_quartiles"],
     "FigS5": ["figS5_error_by_year", "figS5_value_density", "figS5_value_density_grid"],
+    "FigS6": ["figS6_similarity_error"],
 }
 _NAMES[SI_XLSX] = SI_BLOCKS
 
@@ -282,8 +284,34 @@ def figS5():
     save(fig, "figS5_year_values")
 
 
+# ═══════════════════════ fig S6: error by similarity to the training set ════
+def figS6():
+    """Test-set MAE of the finetuned model for seen and unseen scenarios, in each fifth
+    of the test cases by similarity to the closest same-family training scenario."""
+    t = si_sheet("figS6_similarity_error")
+    fig = plt.figure(figsize=(110 * MM, 70 * MM))
+    ax = fig.add_subplot(fig.add_gridspec(1, 1, left=0.125, right=0.975, top=0.930, bottom=0.215)[0, 0])
+    marks = {"Seen": dict(dx=-0.13, mfc=TEALS[3], mec=SYN, ecolor=SYN), "Unseen": dict(dx=0.13, mfc=GOLD, mec=AR6_C, ecolor=AR6_C)}
+    handles = []
+    for g, k in marks.items():
+        d = t[t.group.eq(g)].sort_values("fifth"); v = d.mae.to_numpy(float)
+        handles.append(ax.errorbar(d.fifth + k["dx"], v, yerr=[v - d["mae_ci2.5"], d["mae_ci97.5"] - v], fmt="o", ms=4.0, mfc=k["mfc"],
+                                   mec=k["mec"], mew=0.9, ecolor=k["ecolor"], elinewidth=0.6, capsize=1.4, capthick=0.6, zorder=4))
+    e = t.drop_duplicates("fifth").sort_values("fifth")
+    lab = [f"≤{e.similarity_max.iloc[0]:.3f}"] + [f"{a:.3f}–{b:.3f}" for a, b in zip(e.similarity_min.iloc[1:-1], e.similarity_max.iloc[1:-1])] \
+        + [f">{e.similarity_min.iloc[-1]:.3f}"]
+    ax.set_xticks(e.fifth); ax.set_xticklabels(lab, fontsize=6.5); ax.set_xlim(0.5, 5.5); ax.tick_params(axis="x", length=0)
+    ax.set_ylim(0, 1.3); set_yticks2(ax, [0, 0.4, 0.8, 1.2], dec=1)
+    for y in (0.4, 0.8, 1.2):
+        ax.axhline(y, color="#E3E9EC", lw=0.6, zorder=1)
+    ax.set_ylabel("MAE (EJ yr$^{-1}$)"); ax.set_xlabel("Similarity to the closest same-family scenario in the training set", labelpad=5)
+    ax.legend(handles, ["Seen scenarios", "Unseen scenarios"], frameon=False, fontsize=6.2, loc="upper right",
+              handlelength=1.1, labelspacing=0.4, borderaxespad=0.2)
+    save(fig, "figS6_similarity")
+
+
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["S1", "S2", "S3", "S4", "S5"]
+    which = sys.argv[1:] or ["S1", "S2", "S3", "S4", "S5", "S6"]
     for w in which:
-        {"S1": figS1, "S2": figS2, "S3": figS3, "S4": figS4, "S5": figS5}[w]()
+        {"S1": figS1, "S2": figS2, "S3": figS3, "S4": figS4, "S5": figS5, "S6": figS6}[w]()
     print("SI figures written to", _HERE)
