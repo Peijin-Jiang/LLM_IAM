@@ -1278,21 +1278,23 @@ TRAJECTORY_GROUPS = [   # Fig. 3a: three groups of primary energy sources and th
 def sheet_group_trajectories(gt_test):
     """Fig. 3a: per group, year and source the mean and the 10th / 50th / 90th
     percentiles across test cases of the case-level sum of the variables of the
-    group, AR6 vs Qwen3.5-9B. The three primary groups contain the 11 primary energy
-    variables and the three sectors add up to total final energy. A case
-    enters a group in a year only when every variable of the group is present
-    in both AR6 and the prediction."""
+    group, AR6 vs Qwen3.5-9B, and on the synthetic rows the mean absolute error
+    (mae) of that sum across the same cases. The three primary groups contain
+    the 11 primary energy variables and the three sectors add up to total final
+    energy. A case enters a group in a year only when every variable of the
+    group is present in both AR6 and the prediction."""
     m = _test_pairs(gt_test); rows = []
     for energy, group, members in TRAJECTORY_GROUPS:
         d = m[m.variable.isin(members)]
         for y in YEARS:
             k = d[["id", f"{y}_ar6", f"{y}_syn"]].dropna(); cnt = k.groupby("id").size()
             tot = k[k.id.isin(cnt[cnt == len(members)].index)].groupby("id")[[f"{y}_ar6", f"{y}_syn"]].sum()
+            mae = float(np.abs(tot[f"{y}_syn"].to_numpy(float) - tot[f"{y}_ar6"].to_numpy(float)).mean())
             for src, col in (("AR6", f"{y}_ar6"), ("synthetic", f"{y}_syn")):
                 v = tot[col].to_numpy(float); q = np.percentile(v, [10, 50, 90])
                 rows.append({"energy": energy, "group": group, "source": src, "year": int(y), "n_cases": int(len(tot)),
                              "mean": round(float(v.mean()), 4), "p10": round(float(q[0]), 4), "median": round(float(q[1]), 4),
-                             "p90": round(float(q[2]), 4)})
+                             "p90": round(float(q[2]), 4), "mae": round(mae, 4) if src == "synthetic" else np.nan})
     return pd.DataFrame(rows)
 
 
@@ -1480,7 +1482,7 @@ STAT_LAYOUT = {   # sheet -> [(block, panels, description)]
     "Fig2": [("fig2_rag_val_ablation", "a, c", "validation MAE of the zero-shot RAG pipeline per retrieval / prompt configuration, bootstrap 95% CI"),
              ("fig2_km_availability", "b", "validation MAE as the number of same-scenario neighbours k_m changes, by availability group"),
              ("fig2_test_four_methods", "d-g", "test-set MAE, sMAPE, Pearson r and Spearman rho of the four methods, bootstrap 95% CI")],
-    "Fig3": [("fig3_group_trajectories", "a", "mean and 10th / 50th / 90th percentiles across test cases per group of variables, year and source"),
+    "Fig3": [("fig3_group_trajectories", "a", "mean and 10th / 50th / 90th percentiles across test cases per group of variables, year and source, and the MAE of the synthetic values"),
              ("fig3_error_by_variable", "b", "MAE and sMAPE per variable, bootstrap 95% CI"),
              ("fig3_shape_fidelity", "c, d", "extremum-timing offsets and maximum-value statistics"),
              ("fig3_peak_height", "d", "AR6 and synthetic maximum per trajectory, with timing eligibility")],
@@ -1522,7 +1524,7 @@ def fig2_methods(c):
     return d[["method"] + [m + s for m in _METRICS4 for s in ("", "_ci2.5", "_ci97.5")]].reset_index(drop=True)
 
 def fig3_groups(c):
-    return _memo(c, "fig3_group_trajectories")[["energy", "group", "source", "year", "n_cases", "mean"]]
+    return _memo(c, "fig3_group_trajectories")[["energy", "group", "source", "year", "n_cases", "mean", "mae"]]
 
 def fig3_error(c):
     d = _memo(c, "fig3_error_by_variable"); d = d[d.method.eq(TEST_PREDS_QWEN)]
@@ -1627,7 +1629,7 @@ MAIN_TITLES = {   # block -> title row of its table in the workbook
     "fig2_rag_val_ablation":    "Fig. 2a and c. Validation MAE of the zero-shot RAG pipeline for each retrieval and prompt configuration, with bootstrap 95% confidence intervals.",
     "fig2_km_availability":     "Fig. 2b. Validation MAE for each number of same-scenario neighbours, scored on the cases for which such a neighbour is available, with bootstrap 95% confidence intervals.",
     "fig2_test_four_methods":   "Fig. 2d–g. Test-set MAE, sMAPE, Pearson r and Spearman ρ of the four methods, with bootstrap 95% confidence intervals.",
-    "fig3_group_trajectories":  "Fig. 3a. Mean across test cases of each group of primary energy sources and each final energy sector in each decade, for AR6 and synthetic trajectories (EJ yr⁻¹).",
+    "fig3_group_trajectories":  "Fig. 3a. Mean across test cases of each group of primary energy sources and each final energy sector in each decade, for AR6 and synthetic trajectories, and the mean absolute error (mae) of the synthetic values across the same cases (EJ yr⁻¹).",
     "fig3_error_by_variable":   "Fig. 3b. MAE and sMAPE of the finetuned model for each variable, with bootstrap 95% confidence intervals.",
     "fig3_extremum_timing":     "Fig. 3c. Share of trajectories at each offset between the synthetic and the AR6 extremum year. The offsets of −30 and +30 years include larger offsets.",
     "fig3_maximum_parity":      "Fig. 3d. Maximum of each test trajectory with a defined extremum, for AR6 and synthetic trajectories (EJ yr⁻¹).",

@@ -12,7 +12,7 @@ Colour rule: teal = synthetic (finetuned Qwen3.5-9B), gold = AR6, greys =
 baselines, other IAM families and references; in Fig. 4 gold also marks the
 lower-coverage / unseen strata.
   fig2_methods           RAG ablation (validation) + four-method test comparison
-  fig3_fidelity          stacked group means, error by variable, extremum timing,
+  fig3_fidelity          group means with error bands, error by variable, extremum timing,
                          maximum parity (Qwen)
   fig4_generalisation    coverage matrix, test-set composition, metrics by stratum,
                          one-assumption examples
@@ -357,28 +357,38 @@ YEARS = [str(y) for y in range(2010, 2101, 10)]
 
 def fig3():
     fig = plt.figure(figsize=(185 * MM, 194 * MM))
-    # a: mean energy per case, stacked by group: three groups of primary energy sources (left) and the three final
-    #    energy sectors (right). Areas = synthetic, dashed lines = AR6.
-    gt_ = sheet("fig3_group_trajectories"); SHADES = [TEALS[4], TEALS[2], TEALS[0]]
+    # a: mean energy per case of three groups of primary energy sources (left) and of the three final energy sectors
+    #    (right), not stacked. Lines = synthetic, open circles = AR6, bands = synthetic mean +/- the mean absolute error
+    #    across cases.
+    gt_ = sheet("fig3_group_trajectories"); SHADES = [TEALS[4], TEALS[3], TEALS[2]]
+    AR6_DOT = dict(ls="none", marker="o", ms=3.1, mfc="white", mec=AR6_C, mew=0.9)
     for r, (energy, title, left, right) in enumerate((("primary", "Primary energy", 0.085, 0.385), ("final", "Final energy", 0.585, 0.885))):
         ax = fig.add_subplot(fig.add_gridspec(1, 1, left=left, right=right, top=0.925, bottom=0.745)[0, 0])
         d_ = gt_[gt_.energy.eq(energy)]; groups = list(dict.fromkeys(d_.group))
         n_cases = int(d_.n_cases.iloc[0]); assert d_.n_cases.eq(n_cases).all()
-        yrs = np.sort(d_.year.unique()); base_s = np.zeros(len(yrs)); base_a = np.zeros(len(yrs))
+        yrs = np.sort(d_.year.unique()); ends = []; top = 0.0
         for g, shade in zip(groups, SHADES):
-            vs = d_[d_.group.eq(g) & d_.source.eq("synthetic")].set_index("year").loc[yrs, "mean"].to_numpy(float)
+            syn = d_[d_.group.eq(g) & d_.source.eq("synthetic")].set_index("year").loc[yrs]
+            vs = syn["mean"].to_numpy(float); ve = syn["mae"].to_numpy(float)
             va = d_[d_.group.eq(g) & d_.source.eq("AR6")].set_index("year").loc[yrs, "mean"].to_numpy(float)
-            ax.fill_between(yrs, base_s, base_s + vs, facecolor=shade, edgecolor="white", lw=0.6, zorder=2)
-            ax.plot(yrs, base_a + va, color=AR6_C, lw=1.1, ls=(0, (2.6, 1.8)), zorder=5)
-            ax.text(2103, base_s[-1] + vs[-1] / 2, g, fontsize=5.8, ha="left", va="center", color=INK)
-            base_s, base_a = base_s + vs, base_a + va
-        ax.set_xlim(2010, 2100); ax.set_xticks([2010, 2050, 2100]); ax.set_ylim(0, 1.12 * float(max(base_s.max(), base_a.max())))
+            ax.fill_between(yrs, np.clip(vs - ve, 0, None), vs + ve, facecolor=shade, alpha=0.28, edgecolor="none", zorder=2)
+            ax.plot(yrs, vs, color=shade, lw=1.5, solid_capstyle="round", zorder=4, clip_on=False)
+            ax.plot(yrs, va, zorder=5, clip_on=False, **AR6_DOT)
+            ends.append((vs[-1], g)); top = max(top, float((vs + ve).max()), float(va.max()))
+        # group names at the right end; two lines that end close together get their names spread around their midpoint
+        ymax = 1.08 * top; ends.sort(); gap = 0.075 * ymax; pos = [e_ for e_, _ in ends]
+        for i in range(1, len(pos)):
+            if pos[i] - pos[i - 1] < gap:
+                mid = (ends[i][0] + ends[i - 1][0]) / 2; pos[i - 1], pos[i] = mid - gap / 2, mid + gap / 2
+        for (_, g), yp in zip(ends, pos):
+            ax.text(2104, yp, g, fontsize=5.8, ha="left", va="center", color=INK)
+        ax.set_xlim(2008, 2102); ax.spines["bottom"].set_bounds(2010, 2100); ax.set_xticks([2010, 2050, 2100]); ax.set_ylim(0, ymax)
         ax.yaxis.set_major_locator(mticker.MaxNLocator(nbins=4, integer=True))
         ax.set_xlabel("Year", labelpad=1.5); ax.set_ylabel("Mean per case (EJ yr$^{-1}$)")
         ax.set_title(f"{title} (n = {n_cases:,} cases)", pad=6, fontsize=7.5)
         if r == 0:
-            ax.legend([Rectangle((0, 0), 1, 1, facecolor=TEALS[2], edgecolor="white", lw=0.6), plt.Line2D([], [], color=AR6_C, lw=1.1, ls=(0, (2.6, 1.8)))],
-                      ["Synthetic (areas)", "AR6 (dashed lines)"], frameon=False, loc="upper left", fontsize=5.8, handlelength=1.6, labelspacing=0.35, borderaxespad=0.3)
+            ax.legend([plt.Line2D([], [], color=SYN, lw=1.5), plt.Line2D([], [], **AR6_DOT), Rectangle((0, 0), 1, 1, facecolor=SYN, alpha=0.28, edgecolor="none")],
+                      ["Synthetic", "AR6", "$\\pm$ mean absolute error"], frameon=False, loc="upper left", fontsize=5.8, handlelength=1.6, labelspacing=0.35, borderaxespad=0.3)
             plabel(ax, "a", pad=0.065)
 
     # b: per-variable MAE / sMAPE
