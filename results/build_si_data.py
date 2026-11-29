@@ -76,10 +76,8 @@ SI_STAT_BUILDERS = {
     "figS3_scenario_coverage":    ("s3cov",  lambda c: B.sheet_coverage()),
     # ── Supplementary Fig. S4: distributions in 2050 and 2100 ────────────────
     "figS4_box_quartiles":        ("s4box",  lambda c: B.sheet_box_quartiles(c["gt_test"])),
-    # ── Supplementary Fig. S5: error by year and all decadal values ──────────
+    # ── Supplementary Fig. S5: error by year ─────────────────────────────────
     "figS5_error_by_year":        ("s5year", lambda c: B.sheet_error_by_year(c["gt_test"])),
-    "figS5_test_trajectories":    ("s5val",  lambda c: B._test_pairs(c["gt_test"])),
-    "figS5_all_values":           ("s5val",  lambda c: B.sheet_all_values(c["gt_test"])),
     # ── Supplementary Fig. S6: error by similarity to the training set ───────
     "figS6_similarity_error":     ("s6sim",  lambda c: sheet_similarity_error(c["gt_test"])),
     # ── numbers reported in the Supplementary tables and text ────────────────
@@ -118,11 +116,6 @@ def figS5_year(c):
     d = _s(c, "figS5_error_by_year"); d = d[d.method.eq(B.TEST_PREDS_QWEN)]
     return d[["year", "mae", "mae_ci2.5", "mae_ci97.5", "smape_%", "smape_ci2.5", "smape_ci97.5"]].reset_index(drop=True)
 
-def _density(c):
-    """Panel b: hexagonal bin counts of all decadal values, computed once per run."""
-    if "_density" not in c: c["_density"] = B.value_density(_s(c, "figS5_test_trajectories"))
-    return c["_density"]
-
 SI_BUILDERS = {
     "figS1_knn_sweep":            ("figS1", figS1_knn),
     "figS1_cvae_sweep":           ("figS1", figS1_cvae),
@@ -132,8 +125,6 @@ SI_BUILDERS = {
     "figS3_scenario_coverage":    ("figS3", figS3_coverage),
     "figS4_box_quartiles":        ("figS4", lambda c: _s(c, "figS4_box_quartiles").drop(columns=["n_cases"])),
     "figS5_error_by_year":        ("figS5", figS5_year),
-    "figS5_value_density":        ("figS5", lambda c: _density(c)[0]),
-    "figS5_value_density_grid":   ("figS5", lambda c: _density(c)[1]),
     "figS6_similarity_error":     ("figS6", lambda c: _s(c, "figS6_similarity_error").drop(columns="n_cases")),
 }
 SI_TITLES = {   # block -> title row of its table in the workbook
@@ -144,9 +135,7 @@ SI_TITLES = {   # block -> title row of its table in the workbook
     "figS2_reference_all_test": "Supplementary Fig. S2a and b. Test-set MAE and sMAPE over all cases, drawn as the dashed reference lines.",
     "figS3_scenario_coverage":  "Supplementary Fig. S3a and b. Number of scenarios for each design dimension and for each IAM family.",
     "figS4_box_quartiles":      "Supplementary Fig. S4a and b. Box statistics of the 2050 and 2100 values of all 22 variables, for AR6 and synthetic trajectories. Values below 0.01 EJ yr⁻¹ were set to 0.01 EJ yr⁻¹.",
-    "figS5_error_by_year":      "Supplementary Fig. S5a. Test-set MAE and sMAPE of the finetuned model in each year, with bootstrap 95% confidence intervals.",
-    "figS5_value_density":      "Supplementary Fig. S5b. Number of decadal values in each hexagonal bin. Bin centres are given as the base-10 logarithm of the value in EJ yr⁻¹ plus 0.01.",
-    "figS5_value_density_grid": "Supplementary Fig. S5b. Hexagonal grid of the density panel.",
+    "figS5_error_by_year":      "Supplementary Fig. S5. Test-set MAE and sMAPE of the finetuned model in each year, with bootstrap 95% confidence intervals.",
     "figS6_similarity_error":   "Supplementary Fig. S6. Test-set MAE of the finetuned model for seen and unseen scenarios in each fifth of the test cases by similarity to the closest same-family scenario in the training set, with bootstrap 95% confidence intervals.",
 }
 SI_STAT_LAYOUT = {   # sheet -> [(block, where it is reported, description)]
@@ -154,7 +143,7 @@ SI_STAT_LAYOUT = {   # sheet -> [(block, where it is reported, description)]
     "FigS2": [("figS2_region_metrics", "a, b", ""), ("figS2_reference_all_test", "a, b", "")],
     "FigS3": [("figS3_scenario_coverage", "a, b", "")],
     "FigS4": [("figS4_box_quartiles", "a, b", "")],
-    "FigS5": [("figS5_error_by_year", "a", ""), ("figS5_test_trajectories", "b", ""), ("figS5_all_values", "b", "")],
+    "FigS5": [("figS5_error_by_year", "", "")],
     "FigS6": [("figS6_similarity_error", "", "")],
     "Tables": [("consistency_checks", "Table S9", "sectoral consistency checks on the generated trajectories"),
                ("cost_time", "Table S10", "run time and cost per method"),
