@@ -362,7 +362,7 @@ def fig3():
     #    across cases.
     gt_ = sheet("fig3_group_trajectories"); SHADES = [TEALS[4], TEALS[3], TEALS[2]]
     AR6_DOT = dict(ls="none", marker="o", ms=3.1, mfc="white", mec=AR6_C, mew=0.9)
-    for r, (energy, title, left, right) in enumerate((("primary", "Primary energy", 0.085, 0.385), ("final", "Final energy", 0.585, 0.885))):
+    for r, (energy, title, left, right) in enumerate((("primary", "Primary energy", 0.085, 0.355), ("final", "Final energy", 0.585, 0.855))):
         ax = fig.add_subplot(fig.add_gridspec(1, 1, left=left, right=right, top=0.925, bottom=0.745)[0, 0])
         d_ = gt_[gt_.energy.eq(energy)]; groups = list(dict.fromkeys(d_.group))
         n_cases = int(d_.n_cases.iloc[0]); assert d_.n_cases.eq(n_cases).all()
@@ -417,7 +417,7 @@ def fig3():
               columnspacing=1.2, borderaxespad=0.2)
     plabel(ax, "b", pad=0.065)
 
-    # c, d: extremum timing and maximum-value parity; their y axes and height match the two panels of a, slightly narrower
+    # c, d: extremum timing and maximum-value parity; their axes have the position and size of the two panels of a
     # c: extremum timing
     et = sheet("fig3_extremum_timing").pivot(index="offset_years", columns="extremum", values="trajectories_%")
     offs = [-30, -20, -10, 0, 10, 20, 30]
