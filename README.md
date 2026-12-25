@@ -3,6 +3,7 @@
 ## Project Overview
 This repository contains the code and source data of a knowledge-guided large language model (LLM) framework that generates synthetic energy system trajectories for specified IAM family–scenario combinations. The framework draws on the IPCC AR6 Scenarios Database (22 energy variables, ten R10 regions, 372 scenarios and 9 IAM families). LLM agents extract scenario descriptions and model fingerprints from the literature. For each target, the framework retrieves similar cases, and a finetuned open-weight LLM (Qwen3.5-9B) generates the trajectories.
 
+
 ![Framework Overview](Figure/overview.png)
 
 ## Environment Setup
