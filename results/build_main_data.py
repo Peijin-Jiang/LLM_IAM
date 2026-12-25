@@ -137,9 +137,9 @@ def rv(pattern):
     return hits
 
 def sheet1(gt_val):
-    """One row per configuration, sorted by MAE.  topk210 is the single
-    hard-coded run TOPK210_RUN (the other three repeats are not loaded).
-    The k_m sweep (topk200/220/230) is in fig2_km_availability."""
+    """Return one row per configuration, sorted by validation MAE.
+    Panels 2a–c use the same saved topk210 validation predictions (TOPK210_RUN).
+    See fig2_km_availability for the k_m sweep."""
     tables, files = {}, {}
     def one(lab, pattern):
         p = rv(pattern); assert len(p) == 1, (lab, p)
@@ -1012,13 +1012,13 @@ def sheet_contrast_examples(gt_test):
 
 
 def sheet_km_availability(gt_val):
-    """The k_m sweep (0/1/2/3 same-scenario, different-IAM neighbours) split
-    by whether such a neighbour EXISTS for the case.  For 37% of validation
-    cases none does, so all four prompts are identical there and any spread
-    is LLM noise; an all-case aggregate is diluted by them.
-    Same algorithm as fig2_rag_val_ablation: MAE averaged over
-    trajectories, paired case bootstrap (boot_mae, B/SEED as elsewhere),
-    and k_m=1 = the hard-coded topk210 run TOPK210_RUN."""
+    """Compare k_m = 0, 1, 2 and 3 by availability of same-scenario
+    neighbours from other IAM families. For 245 of 663 validation cases,
+    no such neighbour is available at any k_m. Panel 2b shows the other
+    418 cases, which have at least one such neighbour.
+    As in fig2_rag_val_ablation, average MAE over trajectories and
+    use a paired case bootstrap. For k_m = 1, use the same topk210
+    predictions (TOPK210_RUN) as in panels 2a and 2c."""
     def one(pattern):
         p = rv(pattern); assert len(p) == 1, (pattern, p); return p[0]
     files = {0: one("*pred*topk200_fp-papers*desc-on_rrll15x3*.csv"),
